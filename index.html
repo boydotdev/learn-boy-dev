@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#f3efe4">
+  <meta name="description" content="Interactive learning parks for understanding technical systems by watching them work.">
+  <title>learn.boy.dev — interactive learning parks</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#parks">Skip to the parks</a>
+
+  <header class="masthead">
+    <a class="wordmark" href="/" aria-label="learn.boy.dev home">
+      <span class="wordmark-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span>learn.boy.dev</span>
+    </a>
+    <span class="edition">field notes · 001</span>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow">A small atlas of invisible machines</p>
+        <h1 id="hero-title">Learn systems by <em>walking through them.</em></h1>
+        <p class="lede">Interactive parks that turn technical architecture into places you can tour, pause, inspect, and question.</p>
+        <a class="primary-link" href="/mac-memory-arch/">
+          <span>Enter the first park</span>
+          <span aria-hidden="true">↗</span>
+        </a>
+      </div>
+
+      <div class="hero-map" aria-hidden="true">
+        <div class="map-label label-a">FAST</div>
+        <div class="map-label label-b">SHARED</div>
+        <div class="map-label label-c">PRESSURE</div>
+        <div class="plot plot-cpu"><span>CPU</span></div>
+        <div class="plot plot-cache"><span>CACHE</span></div>
+        <div class="plot plot-memory"><span>UNIFIED MEMORY</span></div>
+        <div class="plot plot-gpu"><span>GPU</span></div>
+        <div class="plot plot-ssd"><span>SSD</span></div>
+        <div class="route route-one"></div>
+        <div class="route route-two"></div>
+        <div class="route route-three"></div>
+        <div class="map-cart"><b></b><i></i><i></i></div>
+        <div class="map-key">MAC MEMORY PARK · ROUTE 01</div>
+      </div>
+    </section>
+
+    <section class="parks" id="parks" aria-labelledby="parks-title">
+      <div class="section-heading">
+        <p class="eyebrow">Open parks</p>
+        <h2 id="parks-title">Choose a route.</h2>
+        <p>Each park includes a guided loop, a free-roam model, field notes, and an accuracy ledger.</p>
+      </div>
+
+      <a class="park-card" href="/mac-memory-arch/" aria-label="Open Mac memory architecture">
+        <div class="card-index">01</div>
+        <div class="card-main">
+          <div class="card-meta">
+            <span class="status"><i></i> Open now</span>
+            <span>8 stops · 20–30 min</span>
+          </div>
+          <h3>Mac memory<br>architecture</h3>
+          <p>Follow a data cart from CPU caches into unified memory, across the GPU, through compression, and—under pressure—out to swap.</p>
+          <div class="card-topics">
+            <span>Apple silicon</span>
+            <span>Unified memory</span>
+            <span>VM &amp; swap</span>
+            <span>Sizing</span>
+          </div>
+        </div>
+        <div class="card-arrow" aria-hidden="true">↗</div>
+      </a>
+
+      <div class="future-strip" aria-label="Future parks">
+        <span>Survey flags</span>
+        <p>More routes will open as their models and source ledgers are ready.</p>
+        <span class="future-mark" aria-hidden="true">＋</span>
+      </div>
+    </section>
+
+    <section class="method" aria-labelledby="method-title">
+      <div>
+        <p class="eyebrow">How to use the atlas</p>
+        <h2 id="method-title">The map is the explanation.</h2>
+      </div>
+      <ol>
+        <li><b>Tour</b><span>Let the guide carry one concrete workload through the system.</span></li>
+        <li><b>Interfere</b><span>Pause, step, change the workload, and inspect every stop.</span></li>
+        <li><b>Check</b><span>Answer field questions before reading the evidence and caveats.</span></li>
+      </ol>
+    </section>
+  </main>
+
+  <footer>
+    <span>learn.boy.dev</span>
+    <p>Built as a source-first learning experiment. No trackers. No third-party runtime.</p>
+    <span>© <span id="year">2026</span></span>
+  </footer>
+</body>
+</html>
+

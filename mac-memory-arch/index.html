@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#121814">
+  <meta name="description" content="An interactive, source-led tour through Apple silicon unified memory, caches, compression, swap, and memory sizing.">
+  <title>Mac memory architecture — learn.boy.dev</title>
+  <link rel="stylesheet" href="/mac-memory-arch/styles.css">
+  <script src="/mac-memory-arch/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#field-guide">Skip to the field guide</a>
+
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Back to learn.boy.dev">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span>learn.boy.dev</span>
+    </a>
+    <div class="trail">
+      <span>Park 01</span>
+      <b>Mac memory architecture</b>
+    </div>
+    <div class="top-actions">
+      <button class="quiet-button" type="button" id="open-about">Accuracy &amp; sources</button>
+      <button class="icon-button guide-toggle" type="button" id="guide-toggle" aria-controls="field-guide" aria-expanded="true">
+        <span class="button-wide">Hide guide</span>
+        <span class="button-narrow">Guide</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="park-shell">
+    <section class="world" aria-label="Interactive memory architecture park">
+      <canvas id="park-canvas" tabindex="0" aria-label="Isometric map of a Mac memory system. Use arrow keys to pan, plus and minus to zoom, and Enter to select the nearest stop."></canvas>
+
+      <div class="hud" aria-live="polite">
+        <div class="hud-item">
+          <span>Stops seen</span>
+          <strong><b id="seen-count">1</b> / 8</strong>
+        </div>
+        <div class="hud-rule"></div>
+        <div class="hud-item">
+          <span>Pressure</span>
+          <strong id="pressure-value" class="pressure-green">Green · 31%</strong>
+        </div>
+        <div class="hud-rule"></div>
+        <div class="hud-item cargo-readout">
+          <span>Current cargo</span>
+          <strong id="cargo-label">UI frame + app pages</strong>
+        </div>
+      </div>
+
+      <div class="world-key">
+        <span><i class="key-dot route-dot"></i> data route</span>
+        <span><i class="key-dot cache-dot"></i> cached copy</span>
+        <span><i class="key-dot pressure-dot"></i> pressure path</span>
+      </div>
+
+      <div class="zoom-tools" aria-label="Map view controls">
+        <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+        <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
+        <button type="button" id="zoom-fit" aria-label="Fit route to view">⌖</button>
+      </div>
+
+      <div class="canvas-tip" id="canvas-tip" role="status" hidden></div>
+
+      <button class="mobile-guide-handle" type="button" id="mobile-guide-handle" aria-controls="field-guide" aria-expanded="true">
+        <span></span>
+        <b>Field guide</b>
+        <em id="mobile-stop-label">01 · Workload gate</em>
+      </button>
+
+      <div class="control-dock" aria-label="Simulation controls">
+        <div class="transport">
+          <button class="play-button" id="play-toggle" type="button" aria-label="Pause tour">
+            <span class="pause-icon" aria-hidden="true"></span>
+            <span id="play-label">Pause</span>
+          </button>
+          <button class="dock-button" id="step-button" type="button" title="Advance to the next stop">
+            <span aria-hidden="true">↦</span><span>Step</span>
+          </button>
+          <button class="dock-button" id="restart-button" type="button">
+            <span aria-hidden="true">↺</span><span>Restart</span>
+          </button>
+        </div>
+
+        <div class="dock-divider"></div>
+
+        <label class="scenario-control">
+          <span>Workload</span>
+          <select id="scenario-select">
+            <option value="everyday">Everyday apps</option>
+            <option value="build">Parallel build</option>
+            <option value="ml">Local GPU / ML</option>
+            <option value="cold">Cold app reopen</option>
+          </select>
+        </label>
+
+        <div class="speed-control" role="group" aria-label="Tour speed">
+          <span>Speed</span>
+          <button type="button" data-speed="0.5">½×</button>
+          <button type="button" data-speed="1" class="active">1×</button>
+          <button type="button" data-speed="2">2×</button>
+        </div>
+
+        <div class="dock-divider secondary-divider"></div>
+
+        <button class="dock-toggle active" id="follow-toggle" type="button" aria-pressed="true">
+          <span class="toggle-light"></span>Follow cart
+        </button>
+        <button class="dock-toggle active" id="signs-toggle" type="button" aria-pressed="true">
+          <span class="toggle-light"></span>Signs
+        </button>
+      </div>
+    </section>
+
+    <aside class="field-guide" id="field-guide" aria-labelledby="guide-title">
+      <div class="guide-scroll">
+        <div class="guide-kicker">
+          <span id="stop-number">Stop 01 / 08</span>
+          <span id="stop-layer">Workload</span>
+        </div>
+
+        <div class="guide-progress" aria-label="Tour stops">
+          <div class="guide-progress-line"><i id="guide-progress-fill"></i></div>
+          <div class="stop-pips" id="stop-pips"></div>
+        </div>
+
+        <section class="stop-copy">
+          <p class="micro-label" id="stop-status">Now arriving</p>
+          <h1 id="guide-title">Workload gate</h1>
+          <p class="stop-deck" id="stop-deck"></p>
+          <div class="citation-row" id="citation-row" aria-label="Sources for this stop"></div>
+        </section>
+
+        <section class="watch-card">
+          <div class="section-label">
+            <span>What you are watching</span>
+            <span class="live-mark"><i></i> live model</span>
+          </div>
+          <p id="watch-copy"></p>
+          <div class="meter-group" id="meter-group"></div>
+        </section>
+
+        <section class="mechanics-section">
+          <div class="section-label"><span>Under the pavement</span></div>
+          <div class="mechanic-list" id="mechanic-list"></div>
+        </section>
+
+        <section class="field-note" id="field-note">
+          <span>Field note</span>
+          <p id="note-copy"></p>
+        </section>
+
+        <section class="knowledge-check" id="knowledge-check">
+          <div class="section-label">
+            <span>Knowledge check</span>
+            <span id="check-status">Unanswered</span>
+          </div>
+          <p class="check-question" id="check-question"></p>
+          <div class="check-options" id="check-options"></div>
+          <p class="check-feedback" id="check-feedback" tabindex="-1" hidden></p>
+        </section>
+      </div>
+
+      <div class="guide-nav">
+        <button type="button" id="previous-stop" aria-label="Previous stop">←</button>
+        <div>
+          <span>Route progress</span>
+          <strong id="route-progress">0%</strong>
+        </div>
+        <button type="button" id="next-stop" aria-label="Next stop">→</button>
+      </div>
+    </aside>
+  </main>
+
+  <dialog class="about-dialog" id="about-dialog">
+    <div class="dialog-head">
+      <div>
+        <p>Park dossier · 01</p>
+        <h2>Accuracy, boundaries<br>&amp; source ledger</h2>
+      </div>
+      <button type="button" id="close-about" aria-label="Close dossier">×</button>
+    </div>
+
+    <div class="dialog-body">
+      <section class="dossier-intro">
+        <p class="large">This park is a conceptual map, not a cycle-accurate diagram of any one M-series chip.</p>
+        <p>It separates three ideas that are often collapsed into one: where bytes are physically stored, which processor can address them, and whether software still needs synchronization or an explicit copy. The model follows a page from an application's virtual address space through cache and DRAM, then shows what macOS can do under pressure.</p>
+      </section>
+
+      <section class="boundary-grid">
+        <article>
+          <span>Model truth</span>
+          <h3>Topology is semantic.</h3>
+          <p>Distances express relative hierarchy and consequence. They do not claim physical die placement, bus widths, cache sizes, or nanosecond latency.</p>
+        </article>
+        <article>
+          <span>Unified does not mean</span>
+          <h3>One giant cache.</h3>
+          <p>CPU and GPU can use the same physical memory pool on Apple silicon, but each engine still has caches, coherency rules, resource modes, and synchronization obligations.</p>
+        </article>
+        <article>
+          <span>Pressure does not mean</span>
+          <h3>RAM is full.</h3>
+          <p>Activity Monitor's pressure graph combines availability, swap rate, wired memory, and cached files. A large used-memory number alone is not the diagnosis.</p>
+        </article>
+      </section>
+
+      <section class="legend-table">
+        <div class="dossier-title">
+          <span>Reading the map</span>
+          <p>What each visual shorthand stands for.</p>
+        </div>
+        <dl>
+          <div><dt>Cart</dt><dd>A changing unit of useful work: pages, a compile buffer, or a GPU tensor—not a literal packet.</dd></div>
+          <div><dt>Orange buildings</dt><dd>Compute and cache structures where access is fastest and capacity is smallest.</dd></div>
+          <div><dt>Blue reservoir</dt><dd>Package DRAM exposed as a shared physical pool to the SoC's engines.</dd></div>
+          <div><dt>Yellow yard</dt><dd>VM policy work: reclaim, compression, page-out, and later fault-in.</dd></div>
+          <div><dt>Red route</dt><dd>A pressure-dependent path. It is available, but not necessarily active for every workload.</dd></div>
+        </dl>
+      </section>
+
+      <section class="source-ledger" id="source-ledger">
+        <div class="dossier-title">
+          <span>Primary source ledger</span>
+          <p>Apple documentation and published XNU source are favored. Archived documents are labeled because details can age even when the concepts remain useful.</p>
+        </div>
+
+        <div class="source-list">
+          <article id="source-1"><b>[1]</b><div><span>Apple Support · current</span><h3>View memory usage in Activity Monitor</h3><p>Pressure, physical memory, app memory, wired memory, compressed memory, cached files, and swap definitions.</p><a href="https://support.apple.com/guide/activity-monitor/view-memory-usage-actmntr1004/mac" target="_blank" rel="noopener">Open source ↗</a></div></article>
+          <article id="source-2"><b>[2]</b><div><span>Apple Support · current</span><h3>Check if your Mac needs more RAM</h3><p>Why unused memory is not inherently faster and how Apple frames green, yellow, and red pressure.</p><a href="https://support.apple.com/guide/activity-monitor/check-if-your-mac-needs-more-ram-actmntr34865/mac" target="_blank" rel="noopener">Open source ↗</a></div></article>
+          <article id="source-3"><b>[3]</b><div><span>Apple Developer Archive · historical</span><h3>About the Virtual Memory System</h3><p>Virtual pages, address translation, page faults, VM objects, backing stores, page lists, and wired memory.</p><a href="https://developer.apple.com/library/archive/documentation/Performance/Conceptual/ManagingMemory/Articles/AboutMemory.html" target="_blank" rel="noopener">Open source ↗</a></div></article>
+          <article id="source-4"><b>[4]</b><div><span>Apple Developer Archive</span><h3>Memory and Virtual Memory</h3><p>Mach VM maps, objects, pagers, sharing, and physical memory as a cache for virtual memory.</p><a href="https://developer.apple.com/library/archive/documentation/Darwin/Conceptual/KernelProgramming/vm/vm.html" target="_blank" rel="noopener">Open source ↗</a></div></article>
+          <article id="source-5"><b>[5]</b><div><span>Apple Developer · WWDC21</span><h3>Detect and diagnose memory issues</h3><p>Dirty and clean pages, compressed memory, footprint, page granularity, fragmentation, and memory graphs.</p><a href="https://developer.apple.com/videos/play/wwdc2021/10180/" target="_blank" rel="noopener">Open source ↗</a></div></article>
+          <article id="source-6"><b>[6]</b><div><span>Apple Developer · WWDC22</span><h3>Profile and optimize your game's memory</h3><p>Compression, swap, footprint charging, resident versus dirty memory, and Metal resource accounting on Apple silicon.</p><a href="https://developer.apple.com/videos/play/wwdc2022/10106/" target="_blank" rel="noopener">Open source ↗</a></div></article>
+          <article id="source-7"><b>[7]</b><div><span>Apple Developer · WWDC20</span><h3>Explore the system architecture of Apple silicon Macs</h3><p>The SoC model and unified memory's consequences for CPU and GPU work.</p><a href="https://developer.apple.com/videos/play/wwdc2020/10686/" target="_blank" rel="noopener">Open source ↗</a></div></article>
+          <article id="source-8"><b>[8]</b><div><span>Apple Newsroom · architecture claim</span><h3>Apple unleashes M1</h3><p>Apple's description of a single high-bandwidth, low-latency pool that reduces copying between separate pools.</p><a href="https://www.apple.com/newsroom/2020/11/apple-unleashes-m1/" target="_blank" rel="noopener">Open source ↗</a></div></article>
+          <article id="source-9"><b>[9]</b><div><span>Apple Developer · Metal</span><h3>Choosing a resource storage mode for Apple GPUs</h3><p>Shared, private, and memoryless resource modes under the unified memory model.</p><a href="https://developer.apple.com/documentation/metal/choosing-a-resource-storage-mode-for-apple-gpus" target="_blank" rel="noopener">Open source ↗</a></div></article>
+          <article id="source-10"><b>[10]</b><div><span>Apple Developer · Apple silicon</span><h3>Address architectural differences in macOS code</h3><p>Why software should query page and cache-line sizes rather than assuming constants.</p><a href="https://developer.apple.com/documentation/apple-silicon/addressing-architectural-differences-in-your-macos-code" target="_blank" rel="noopener">Open source ↗</a></div></article>
+          <article id="source-11"><b>[11]</b><div><span>Apple Open Source · system_cmds</span><h3>vm_stat(1)</h3><p>Official command definitions for page queues, compressor storage, pageins, pageouts, swapins, and swapouts.</p><a href="https://github.com/apple-oss-distributions/system_cmds/blob/main/vm_stat/vm_stat.1" target="_blank" rel="noopener">Open source ↗</a></div></article>
+          <article id="source-12"><b>[12]</b><div><span>Apple Open Source · XNU</span><h3>vm_compressor.c</h3><p>Published implementation details for compressor accounting, limits, fragmentation, and thrashing state.</p><a href="https://github.com/apple-oss-distributions/xnu/blob/main/osfmk/vm/vm_compressor.c" target="_blank" rel="noopener">Open source ↗</a></div></article>
+          <article id="source-13"><b>[13]</b><div><span>Apple Open Source · XNU</span><h3>vm_compressor_backing_store.c</h3><p>Published paths for swap files, swap-out, reclaim, garbage collection, trimming, and encryption.</p><a href="https://github.com/apple-oss-distributions/xnu/blob/main/osfmk/vm/vm_compressor_backing_store.c" target="_blank" rel="noopener">Open source ↗</a></div></article>
+          <article id="source-14"><b>[14]</b><div><span>Apple Open Source · XNU</span><h3>vm_purgeable.c</h3><p>Purgeable object queues, eligibility, token aging, and balance work.</p><a href="https://github.com/apple-oss-distributions/xnu/blob/main/osfmk/vm/vm_purgeable.c" target="_blank" rel="noopener">Open source ↗</a></div></article>
+          <article id="source-15"><b>[15]</b><div><span>Apple Developer · Xcode</span><h3>Reducing your app's memory use</h3><p>Page-granular accounting, clean allocation before first write, dirty memory, and first-touch consequences.</p><a href="https://developer.apple.com/documentation/xcode/reducing-your-app-s-memory-use" target="_blank" rel="noopener">Open source ↗</a></div></article>
+        </div>
+      </section>
+
+      <section class="method-note">
+        <div class="dossier-title">
+          <span>Research note</span>
+          <p>Last scoped August 2026</p>
+        </div>
+        <p>Architecture labels intentionally stop at claims supported by public Apple material. Apple does not publish a complete microarchitectural map for every M-series variant, so the park does not assign fixed cache capacities, DRAM bandwidth, or latency values. Those vary by chip and generation. The scenarios are pedagogical contrasts, not benchmarks.</p>
+      </section>
+    </div>
+  </dialog>
+
+  <noscript>
+    <div class="noscript">This park needs JavaScript to run the map. The source ledger remains available in the page source.</div>
+  </noscript>
+</body>
+</html>
+
